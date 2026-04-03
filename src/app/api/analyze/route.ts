@@ -73,38 +73,47 @@ export async function POST(req: Request) {
 // ═══════════════════════════════════════════
 // FAST MODE — single streamText call with gpt-5.4
 // ═══════════════════════════════════════════
-function handleFastMode(stockName: string, horizon: string, liveDataContext: string) {
+async function handleFastMode(stockName: string, horizon: string, liveDataContext: string) {
   const userMessage = buildFullAnalysisPrompt(stockName, horizon, liveDataContext);
-  const { model } = getAnalysisModel("fast");
+  const { model, isReasoning } = getAnalysisModel("fast");
 
-  const result = streamText({
-    model,
-    system: STOCK_ANALYSIS_SYSTEM_PROMPT,
-    messages: [{ role: "user", content: userMessage }],
-    temperature: 0.1,
-    abortSignal: AbortSignal.timeout(180_000),
-  });
+  try {
+    const result = streamText({
+      model,
+      system: STOCK_ANALYSIS_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: userMessage }],
+      ...(isReasoning ? {} : { temperature: 0.1 }),
+      abortSignal: AbortSignal.timeout(180_000),
+    });
 
-  return result.toTextStreamResponse();
+    return result.toTextStreamResponse();
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "AI model error";
+    return new Response(
+      JSON.stringify({ error: message }),
+      { status: 502, headers: { "Content-Type": "application/json" } }
+    );
+  }
 }
 
 // ═══════════════════════════════════════════
 // DEEP MODE — Step 1: gpt-5.4 data fetch → Step 2: gpt-5.4-pro analysis
 // ═══════════════════════════════════════════
 async function handleDeepMode(stockName: string, horizon: string, liveDataContext: string) {
-  // STEP 1: DATA COLLECTION — always gpt-5.4
-  const dataFetchPrompt = buildDataFetchPrompt(stockName, liveDataContext);
-  const dataModel = getDataModel();
+  try {
+    // STEP 1: DATA COLLECTION — always gpt-5.4
+    const dataFetchPrompt = buildDataFetchPrompt(stockName, liveDataContext);
+    const dataModel = getDataModel();
 
-  const { text: rawData } = await generateText({
-    model: dataModel,
-    messages: [{ role: "user", content: dataFetchPrompt }],
-    temperature: 0.1,
-    abortSignal: AbortSignal.timeout(180_000), // 3 min for data fetch
-  });
+    const { text: rawData } = await generateText({
+      model: dataModel,
+      messages: [{ role: "user", content: dataFetchPrompt }],
+      temperature: 0.1,
+      abortSignal: AbortSignal.timeout(180_000), // 3 min for data fetch
+    });
 
-  // STEP 2: DEEP ANALYSIS — gpt-5.4-pro (reasoning model)
-  const analysisPrompt = `Here is the comprehensive raw data collected for "${stockName}" with investment horizon "${horizon}":
+    // STEP 2: DEEP ANALYSIS — gpt-5.4-pro (reasoning model)
+    const analysisPrompt = `Here is the comprehensive raw data collected for "${stockName}" with investment horizon "${horizon}":
 
 --- RAW DATA START ---
 ${rawData}
@@ -124,17 +133,24 @@ Using the raw data above, perform the COMPLETE THREE-PILLAR ANALYSIS and produce
 
 Respond with ONLY the JSON object as specified in the system prompt. No markdown, no code fences, no extra text. Every section must have real data — minimize DATA UNAVAILABLE.`;
 
-  const { model } = getAnalysisModel("deep");
+    const { model } = getAnalysisModel("deep");
 
-  const result = streamText({
-    model,
-    system: STOCK_ANALYSIS_SYSTEM_PROMPT,
-    messages: [{ role: "user", content: analysisPrompt }],
-    // No temperature for reasoning models
-    abortSignal: AbortSignal.timeout(840_000), // 14 min for deep analysis
-  });
+    const result = streamText({
+      model,
+      system: STOCK_ANALYSIS_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: analysisPrompt }],
+      // No temperature for reasoning models
+      abortSignal: AbortSignal.timeout(840_000), // 14 min for deep analysis
+    });
 
-  return result.toTextStreamResponse();
+    return result.toTextStreamResponse();
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "AI model error";
+    return new Response(
+      JSON.stringify({ error: message }),
+      { status: 502, headers: { "Content-Type": "application/json" } }
+    );
+  }
 }
 
 // ═══════════════════════════════════════════
