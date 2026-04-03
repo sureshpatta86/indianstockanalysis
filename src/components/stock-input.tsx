@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 const HORIZONS = [
   "6 months to 1 year",
@@ -57,16 +58,22 @@ const PILLARS = [
 interface StockInputProps {
   onSubmit: (stockName: string, horizon: string, mode: "fast" | "deep") => void;
   isLoading: boolean;
+  isAuthenticated?: boolean;
 }
 
-export function StockInput({ onSubmit, isLoading }: StockInputProps) {
+export function StockInput({ onSubmit, isLoading, isAuthenticated }: StockInputProps) {
   const [stockName, setStockName] = useState("");
   const [horizon, setHorizon] = useState("");
   const [mode, setMode] = useState<"fast" | "deep">("fast");
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (stockName.trim() && horizon) {
+      if (mode === "deep" && !isAuthenticated) {
+        setShowAuthPrompt(true);
+        return;
+      }
       onSubmit(stockName.trim(), horizon, mode);
     }
   };
@@ -198,6 +205,11 @@ export function StockInput({ onSubmit, isLoading }: StockInputProps) {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
                   </svg>
                   <span className={`text-sm font-bold ${mode === "deep" ? "text-purple-700 dark:text-purple-300" : "text-slate-700 dark:text-slate-300"}`}>Deep Research</span>
+                  {!isAuthenticated && (
+                    <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20">
+                      LOGIN
+                    </span>
+                  )}
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Reasoning model ~3-5 min using GPT-5.4 Pro</span>
               </button>
@@ -237,6 +249,48 @@ export function StockInput({ onSubmit, isLoading }: StockInputProps) {
               </>
             )}
           </button>
+
+          {/* Deep Mode Auth Prompt */}
+          {showAuthPrompt && (
+            <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-500/20">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg className="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                  </svg>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-purple-800 dark:text-purple-300">
+                    Sign in required for Deep Research
+                  </h3>
+                  <p className="text-xs text-purple-600 dark:text-purple-400 mt-1 leading-relaxed">
+                    Deep Research uses GPT-5.4 Pro reasoning model for comprehensive analysis. Please sign in or create an account to continue.
+                  </p>
+                  <div className="flex items-center gap-2 mt-3">
+                    <Link
+                      href="/login"
+                      className="px-4 py-2 rounded-lg bg-purple-600 dark:bg-purple-600 hover:bg-purple-700 dark:hover:bg-purple-700 text-white text-xs font-semibold transition-all"
+                    >
+                      Sign In
+                    </Link>
+                    <Link
+                      href="/signup"
+                      className="px-4 py-2 rounded-lg bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-semibold hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all"
+                    >
+                      Create Account
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthPrompt(false)}
+                      className="ml-auto text-xs text-purple-400 hover:text-purple-600 dark:hover:text-purple-300 transition-colors cursor-pointer"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </form>
 
         {/* Features row */}

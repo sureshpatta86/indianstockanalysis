@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { StockInput } from "@/components/stock-input";
 import { Dashboard } from "@/components/dashboard";
 import { LoadingState } from "@/components/loading-state";
@@ -10,6 +11,8 @@ import type { StockData } from "@/lib/types";
 type AppState = "input" | "loading" | "dashboard" | "error";
 
 export default function Home() {
+  const { data: session } = useSession();
+  const isAuthenticated = !!session?.user;
   const [state, setState] = useState<AppState>("input");
   const [stockData, setStockData] = useState<StockData | null>(null);
   const [stockName, setStockName] = useState("");
@@ -169,7 +172,7 @@ export default function Home() {
   return (
     <>
       <AnimatedBackground />
-      <StockInput onSubmit={handleSubmit} isLoading={false} />
+      <StockInput onSubmit={handleSubmit} isLoading={false} isAuthenticated={isAuthenticated} />
     </>
   );
 }
