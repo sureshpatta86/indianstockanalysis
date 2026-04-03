@@ -3,6 +3,7 @@ import { openai } from "@ai-sdk/openai";
 import { anthropic } from "@ai-sdk/anthropic";
 import { STOCK_ANALYSIS_SYSTEM_PROMPT } from "@/lib/system-prompt";
 import { fetchLiveStockData, formatLiveDataContext } from "@/lib/stock-data";
+import { auth } from "@/lib/auth";
 
 export const maxDuration = 300;
 
@@ -40,6 +41,17 @@ export async function POST(req: Request) {
       JSON.stringify({ error: "Stock name and investment horizon are required" }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
+  }
+
+  // Deep mode requires authentication
+  if (mode === "deep") {
+    const session = await auth();
+    if (!session?.user) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required for Deep Research mode. Please sign in." }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    }
   }
 
   // Fetch live market data (best-effort, non-blocking on failure)
