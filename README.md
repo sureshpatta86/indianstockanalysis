@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Indian Stock Analysis
+
+AI-powered fundamental analysis tool for Indian listed stocks (NSE/BSE). Get comprehensive 3-pillar analysis — **Fundamentals**, **Technicals**, and **Sentiment** — powered by OpenAI or Anthropic LLMs with live market data from Yahoo Finance.
+
+## Features
+
+- **Fast Mode** — Single-call analysis using GPT-5.4 / Claude Sonnet
+- **Deep Mode** — Two-step reasoning pipeline (data collection → deep analysis with GPT-5.4-Pro)
+- **Live Market Data** — Real-time CMP, 52-week range, volume from Yahoo Finance
+- **Streaming Response** — Progressive rendering as analysis is generated
+- **Dark Mode** — Default dark theme with toggle support
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router)
+- **AI SDK**: Vercel AI SDK with OpenAI & Anthropic providers
+- **Styling**: Tailwind CSS v4
+- **Language**: TypeScript (strict mode)
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20+
+- An OpenAI API key (or Anthropic API key)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/sureshpatta86/indianstockanalysis.git
+   cd indianstockanalysis
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-## Learn More
+3. Create your environment file:
+   ```bash
+   cp .env.example .env
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. Edit `.env` and add your API keys (see [Environment Variables](#environment-variables)).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. Run the development server:
+   ```bash
+   npm run dev
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+6. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Deploy on Vercel
+## Environment Variables
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `AI_PROVIDER` | Yes | `"openai"` or `"anthropic"` |
+| `OPENAI_API_KEY` | If using OpenAI | Your OpenAI API key |
+| `OPENAI_MODEL` | No | Model for fast mode (default: `gpt-5.4`) |
+| `OPENAI_DEEP_MODEL` | No | Model for deep mode (default: `gpt-5.4-pro`) |
+| `ANTHROPIC_API_KEY` | If using Anthropic | Your Anthropic API key |
+| `ANTHROPIC_MODEL` | No | Anthropic model (default: `claude-sonnet-4-20250514`) |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `.env.example` for a template.
+
+## Deployment (Vercel)
+
+This app is designed for deployment on [Vercel](https://vercel.com).
+
+1. Push code to GitHub
+2. Import the repository at [vercel.com/new](https://vercel.com/new)
+3. Add all environment variables in Project Settings → Environment Variables
+4. Deploy
+
+> **Note:** The API route uses `maxDuration = 300` (5 minutes). This requires a **Vercel Pro plan** or higher. The Hobby (free) plan limits functions to 60 seconds, which is insufficient for LLM-based analysis.
+
+## License
+
+Private
